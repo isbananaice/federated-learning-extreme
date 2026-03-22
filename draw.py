@@ -1,7 +1,10 @@
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import torch
 from pathlib import Path
 from datetime import datetime
+from typing import Sequence
 
 from config import (
     BATCH_SIZE,
@@ -26,6 +29,7 @@ def plot_client_distribution(
     save_dir=DRAW_SAVE_DIR,
     save_name=DRAW_SAVE_NAME,
     show_plot=DRAW_SHOW_PLOT,
+    add_timestamp=True,
 ):
     """Plot each client's label distribution as a stacked bar chart."""
     effective_seed = (
@@ -94,8 +98,11 @@ def plot_client_distribution(
     output_dir = Path(save_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     save_name_path = Path(save_name)
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    output_name = f"{save_name_path.stem}_{timestamp}{save_name_path.suffix or '.png'}"
+    if add_timestamp:
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        output_name = f"{save_name_path.stem}_{timestamp}{save_name_path.suffix or '.png'}"
+    else:
+        output_name = f"{save_name_path.stem}{save_name_path.suffix or '.png'}"
     output_path = output_dir / output_name
     plt.savefig(output_path, dpi=300, bbox_inches="tight")
     print(f"Data split seed used: {effective_seed}")
@@ -105,6 +112,47 @@ def plot_client_distribution(
         plt.show()
     else:
         plt.close()
+
+    return output_path
+
+
+def plot_round_accuracy(
+    rounds: Sequence[int],
+    accuracies: Sequence[float],
+    save_dir=DRAW_SAVE_DIR,
+    save_name="round_accuracy.png",
+    show_plot=False,
+):
+    """Plot global accuracy per federated learning round."""
+    if len(rounds) != len(accuracies):
+        raise ValueError("rounds and accuracies must have the same length")
+    if len(rounds) == 0:
+        raise ValueError("rounds and accuracies must not be empty")
+
+    fig, ax = plt.subplots(figsize=DRAW_FIGSIZE, dpi=100)
+    fig.patch.set_facecolor("#E6E6E6")
+    ax.set_facecolor("#E6E6E6")
+
+    ax.plot(rounds, accuracies, marker="o", linewidth=2.0, color="#1f77b4")
+    ax.set_title("Global Accuracy by Round")
+    ax.set_xlabel("Round")
+    ax.set_ylabel("Accuracy")
+    ax.set_xticks(list(rounds))
+    ax.grid(alpha=0.3, linestyle="--")
+    plt.tight_layout()
+
+    output_dir = Path(save_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / save_name
+    plt.savefig(output_path, dpi=300, bbox_inches="tight")
+    print(f"Saved accuracy figure to: {output_path.resolve()}")
+
+    if show_plot:
+        plt.show()
+    else:
+        plt.close()
+
+    return output_path
 
 
 if __name__ == "__main__":
